@@ -1,0 +1,81 @@
+# Copia este archivo a config.yaml y ajústalo:  cp config.example.yaml config.yaml
+# Cada opción está explicada en CONFIGURACION.md. Los valores de aquí son los de por defecto.
+
+# ---------------------------------------------------------------- IA
+ia:
+  proveedor: openai          # openai | anthropic | google | ollama | cli
+  modelo: gpt-4o-mini        # nombre del modelo en ese proveedor
+  max_tokens: 600            # largo máximo de cada respuesta
+  temperatura: 0.3
+  timeout_s: 60
+  openai:
+    base_url: https://api.openai.com/v1   # cambia a cualquier servidor compatible con OpenAI
+    clave_env: OPENAI_API_KEY
+  anthropic:
+    clave_env: ANTHROPIC_API_KEY
+  google:
+    clave_env: GOOGLE_API_KEY
+  ollama:
+    url: http://localhost:11434
+  cli:
+    # Comando externo: recibe el prompt de sistema + la pregunta por stdin y escribe la respuesta por stdout.
+    # {modelo} se sustituye por ia.modelo. Ejemplo con otro programa: ["mi-ia", "--modelo", "{modelo}"]
+    comando: ["cat"]
+
+# ---------------------------------------------------------------- Transcripción
+transcripcion:
+  motor: faster-whisper      # faster-whisper (local, CPU) | whisper-http (whisper.cpp u otro servidor)
+  modelo: small              # tiny | base | small | medium | large-v3-turbo ... (más grande = mejor y más lento)
+  idioma: es
+  hilos_cpu: 4
+  url: http://127.0.0.1:8766/inference   # solo para whisper-http
+  vocabulario: ""            # términos propios del proyecto (siglas, nombres); mejora el reconocimiento
+  carpeta_modelos: modelos   # dónde se descargan los modelos de faster-whisper
+
+# ---------------------------------------------------------------- Contexto
+contexto:
+  carpeta: material          # carpeta con tus .md/.txt/.pdf/.csv/.docx
+  prompt_base: prompt_base.md
+  max_caracteres: 400000     # si el material se pasa, se recorta (ver CONFIGURACION.md)
+  archivos_nucleo_prefijo: "00"  # los archivos cuyo nombre empieza así nunca se recortan primero
+
+# ---------------------------------------------------------------- Audio
+audio:
+  fuente: reunion            # reunion = lo que suena en el PC | mic = micrófono | ambos
+  dispositivo_salida: auto   # auto = monitor de la salida por defecto; o un nombre de `pactl list short sources`
+  dispositivo_mic: auto      # auto = micrófono por defecto
+  usuario_audio: ""          # solo si el audio es de OTRO usuario del sistema (avanzado, usa sudo)
+
+# ---------------------------------------------------------------- Segmentador
+segmentador:
+  umbral_silencio: 0.008     # volumen RMS (0-1) por debajo del cual se considera silencio
+  silencio_s: 1.1            # segundos de silencio que cierran una frase
+  max_frase_s: 18            # duración máxima de una frase antes de forzar el corte
+  previo_s: 0.5              # audio previo que se conserva para no perder la primera palabra
+  min_frase_s: 1.0           # frases más cortas se descartan
+
+# ---------------------------------------------------------------- Comportamiento
+comportamiento:
+  automatico: true           # responder solo al detectar una pregunta (false = solo con el botón)
+  espera_s: 1.2              # segundos de silencio de quien habla antes de responder
+  ventana_transcripcion_s: 90  # cuánta transcripción reciente se envía a la IA
+  mensaje_calentamiento: true  # enviar «CALENTAR» al inicio para precargar el contexto
+
+# ---------------------------------------------------------------- Panel web
+web:
+  host: 127.0.0.1            # 0.0.0.0 lo abre a tu red local (cuidado)
+  puerto: 8765
+
+# ---------------------------------------------------------------- Overlay (ventana flotante, GTK3)
+overlay:
+  activo: false              # true = lo lanza el programa; o ejecútalo aparte con ./apuntador.sh --overlay
+  x: 40
+  y: 80
+  ancho: 560
+  alto: 380
+  opacidad_fondo: 0.25       # 0 transparente ... 0.9
+  tamano_letra: 15
+  atajos:
+    cerrar: Escape
+    responder: space         # pide respuesta ya
+    fijar: p                 # pausa/reanuda las respuestas automáticas

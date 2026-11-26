@@ -1,0 +1,15 @@
+.env
+config.yaml
+.venv/
+__pycache__/
+*.pyc
+modelos/
+material/*
+!material/.gitkeep
+.sistema.md
+*.wav
+*.mp3
+*.flac
+*.ogg
+*.m4a
+*.raw

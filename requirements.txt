@@ -1,0 +1,7 @@
+numpy>=1.24
+PyYAML>=6.0
+# Transcripción local en CPU (solo si usas transcripcion.motor: faster-whisper)
+faster-whisper>=1.0
+# Lectura de PDF y Word para construir_contexto.py (opcionales)
+pypdf>=4.0
+python-docx>=1.0
