@@ -484,7 +484,11 @@ def main():
 
     # --- sección `guion:` de config.yaml (opcional, con valores por defecto) ---
     g = cfg.get("guion", {}) or {}
-    gv = g.get("ventana", {}) or {}
+    # Las claves de la ventana derecha van PLANAS bajo `guion:` (así las valida
+    # config.py); se admite también el bloque anidado `guion.ventana:` por
+    # compatibilidad con configuraciones antiguas.
+    gv = dict(g)
+    gv.update(g.get("ventana") or {})
 
     app = NSApplication.sharedApplication()
     app.setActivationPolicy_(NSApplicationActivationPolicyAccessory)
