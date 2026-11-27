@@ -13,3 +13,13 @@ material/*
 *.ogg
 *.m4a
 *.raw
+
+*.bak
+*.bak-*
+.DS_Store
+pruebas/datos/*.jsonl
+captura_sistema
+vigia_pantalla
+*.app/
+pruebas/datos/
+pruebas/ocr_diapos.jsonl
