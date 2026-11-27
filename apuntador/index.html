@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Apuntador</title>
 <style>
-  :root { --bg:#0f1115; --fg:#e8e8e8; --dim:#8a8f98; --acento:#7cc4ff; --borde:#2a2e36; }
+  :root { --bg:#0f1115; --fg:#e8e8e8; --dim:#8a8f98; --acento:#7cc4ff; --borde:#2a2e36; --aviso:#ffb347; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.45 system-ui, sans-serif;
-         display:flex; flex-direction:column; height:100vh; }
+         display:flex; height:100vh; }
+  #izq { flex:1 1 0; min-width:0; display:flex; flex-direction:column; height:100vh; }
   #resp { flex:1; overflow:auto; padding:10px 12px; }
   .card { white-space:pre-wrap; font-size:19px; padding:10px; border-radius:8px; background:#161a22; margin-bottom:10px; }
   .card.vieja { font-size:14px; opacity:.55; }
@@ -20,17 +21,48 @@
   form { display:flex; gap:6px; padding:8px; border-top:1px solid var(--borde); }
   input { flex:1; background:#181b21; color:var(--fg); border:1px solid var(--borde); border-radius:6px; padding:8px; }
   button { background:var(--acento); color:#000; border:0; border-radius:6px; padding:8px 12px; font-weight:600; cursor:pointer; }
+
+  /* --- columna derecha: guion de la diapositiva --- */
+  #der { flex:1 1 0; min-width:0; display:flex; flex-direction:column; height:100vh;
+         border-left:1px solid var(--borde); background:#11141a; }
+  #g-barra { display:flex; align-items:center; gap:6px; padding:8px 10px; border-bottom:1px solid var(--borde); }
+  #g-barra button { background:#1d222b; color:var(--fg); border:1px solid var(--borde);
+                    padding:6px 10px; font-weight:600; }
+  #g-barra button:hover { background:#262c38; }
+  #g-barra button.on { background:var(--acento); color:#000; border-color:var(--acento); }
+  #g-pos { margin-left:auto; color:var(--dim); font-size:12px; }
+  #g-cab { padding:10px 16px 2px; font-size:19px; font-weight:700; color:var(--acento); }
+  #g-aviso { padding:0 16px 6px; font-size:12px; color:var(--dim); }
+  #g-aviso.alerta { color:var(--aviso); }
+  #g-texto { flex:1; overflow:auto; padding:6px 16px 20px; font-size:18px; line-height:1.6; }
+  #g-texto p { margin:0 0 .85em; }
+  #g-texto strong { color:#fff; }
+  @media (max-width: 820px) { body { flex-direction:column; }
+    #izq, #der { height:auto; flex:1 1 auto; } #der { border-left:0; border-top:1px solid var(--borde); } }
 </style>
 </head>
 <body>
-<div id="resp"><div class="card">Esperando pregunta…</div></div>
-<div id="meta"></div>
-<div id="trans"></div>
-<form id="f">
-  <input id="q" placeholder="Escribe una pregunta o deja vacío y pulsa Responder (Ctrl+Enter)" autocomplete="off">
-  <button>Responder</button>
-  <button type="button" id="pausa" title="Pausa las respuestas automáticas para que no llegue otra">Fijar</button>
-</form>
+<div id="izq">
+  <div id="resp"><div class="card">Esperando pregunta…</div></div>
+  <div id="meta"></div>
+  <div id="trans"></div>
+  <form id="f">
+    <input id="q" placeholder="Escribe una pregunta o deja vacío y pulsa Responder (Ctrl+Enter)" autocomplete="off">
+    <button>Responder</button>
+    <button type="button" id="pausa" title="Pausa las respuestas automáticas para que no llegue otra">Fijar</button>
+  </form>
+</div>
+<aside id="der">
+  <div id="g-barra">
+    <button type="button" id="g-ant" title="Diapositiva anterior (←)">←</button>
+    <button type="button" id="g-sig" title="Diapositiva siguiente (→)">→</button>
+    <button type="button" id="g-auto" title="Volver a la detección automática">auto</button>
+    <span id="g-pos"></span>
+  </div>
+  <div id="g-cab">· esperando diapositiva ·</div>
+  <div id="g-aviso"></div>
+  <div id="g-texto"></div>
+</aside>
 <script>
 const resp = document.getElementById('resp'), meta = document.getElementById('meta'),
       trans = document.getElementById('trans'), q = document.getElementById('q');
@@ -41,7 +73,8 @@ function linea(t) {
 }
 const es = new EventSource('/eventos');
 es.addEventListener('inicio', e => { const d = JSON.parse(e.data); d.lineas.forEach(linea);
-  if (d.respuesta) tarjeta(-1).textContent = d.respuesta; });
+  if (d.respuesta) tarjeta(-1).textContent = d.respuesta;
+  if (d.diapo) pintarDiapo(d.diapo); });
 es.addEventListener('linea', e => linea(JSON.parse(e.data).texto));
 const cards = {};
 function tarjeta(id) {
@@ -64,7 +97,46 @@ function preguntar() {
   fetch('/preguntar', {method:'POST', body: JSON.stringify({texto: q.value})}); q.value = '';
 }
 document.getElementById('f').onsubmit = e => { e.preventDefault(); preguntar(); };
-addEventListener('keydown', e => { if (e.ctrlKey && e.key === 'Enter') { e.preventDefault(); preguntar(); } });
+
+// --- columna derecha: guion de la diapositiva ------------------------------
+const gCab = document.getElementById('g-cab'), gAviso = document.getElementById('g-aviso'),
+      gTexto = document.getElementById('g-texto'), gPos = document.getElementById('g-pos'),
+      gAuto = document.getElementById('g-auto');
+let gN = null, gTotal = 19, gManual = false;
+const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function pintarDiapo(d) {
+  if (!d || !d.n) return;
+  if (d.total) gTotal = d.total;
+  gManual = !!d.manual;
+  const nuevo = (d.n !== gN); gN = d.n;
+  gCab.textContent = 'D' + String(d.n).padStart(2, '0') + (d.titulo ? ' · ' + d.titulo : '');
+  gPos.textContent = d.n + ' / ' + gTotal;
+  const conf = (d.confianza === undefined || d.confianza === null) ? 1 : d.confianza;
+  const floja = conf < 0.6;
+  gAviso.textContent = gManual ? '✋ fijada a mano — pulsa «auto» para volver a la detección'
+                     : floja ? '≈ detección poco segura (' + Math.round(conf * 100) + ' %)' : '';
+  gAviso.classList.toggle('alerta', gManual || floja);
+  gAuto.classList.toggle('on', !gManual);
+  // párrafos separados; se respetan los **resaltados** del guion
+  gTexto.innerHTML = (d.guion || '').trim().split(/\n\s*\n/).filter(p => p.trim())
+    .map(p => '<p>' + esc(p.trim().replace(/\n/g, ' ')).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>') + '</p>')
+    .join('') || '<p style="color:var(--dim)">(sin guion para esta diapositiva)</p>';
+  if (nuevo) gTexto.scrollTop = 0;
+}
+es.addEventListener('diapo', e => pintarDiapo(JSON.parse(e.data)));
+const mandar = cuerpo => fetch('/guion', {method:'POST', body: JSON.stringify(cuerpo)})
+  .then(r => r.ok ? r.json().catch(() => null) : null).then(d => { if (d && d.n) pintarDiapo(d); });
+document.getElementById('g-ant').onclick = () => mandar({delta: -1});
+document.getElementById('g-sig').onclick = () => mandar({delta: 1});
+gAuto.onclick = () => mandar({n: 0});
+addEventListener('keydown', e => {
+  if (e.ctrlKey && e.key === 'Enter') { e.preventDefault(); preguntar(); return; }
+  if (e.target === q || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'ArrowLeft') { e.preventDefault(); mandar({delta: -1}); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); mandar({delta: 1}); }
+});
+fetch('/guion').then(r => r.ok ? r.json() : null).then(d => { if (d && !gN) pintarDiapo(d); })
+  .catch(() => {});
 </script>
 </body>
 </html>
