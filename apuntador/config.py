@@ -29,6 +29,8 @@ DEFECTOS = {
     "diapos": {"activo": True, "archivo": "material/diapos.json", "binario": "vigia_pantalla",
                "vigia": True, "intervalo_s": 1.5, "ancho": 1400, "pantalla": 0,
                "umbral": 0.45, "umbral_fuerte": 0.8, "confirmaciones": 2},
+    "guion": {"overlay": True, "x_desde_borde": 40, "y": 80, "ancho": 560, "alto": 0,
+               "tamano_letra": 15, "opacidad_fondo": 0.34, "confianza_minima": 0.6},
     "overlay": {"activo": False, "x": 40, "y": 80, "ancho": 560, "alto": 380, "opacidad_fondo": 0.25,
                 "tamano_letra": 15,
                 "atajos": {"cerrar": "Escape", "responder": "space", "fijar": "p"}},
