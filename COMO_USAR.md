@@ -134,3 +134,24 @@ ventanas flotantes, el vigía y la captura de audio.
 ## Diagnóstico
 Todo el registro queda en **`/tmp/apuntador.log`** y el de las ventanas en
 **`/tmp/overlay.log`**. Si algo va mal, eso es lo primero que hay que mirar.
+
+## Audio de la reunión (ScreenCaptureKit) — 27/11/2026
+
+`config.yaml` queda con **`audio.fuente: reunion`**: el apuntador oye lo que suena en el Mac
+(la videollamada, el vídeo del compañero) **sin tocar tus AirPods ni tu micrófono**.
+
+El permiso de «Grabación de pantalla» lo tiene el **bundle** `CapturaApuntador.app`
+(id `com.cesar.apuntador.captura`), no el binario suelto `captura_sistema`. Por eso
+`apuntador/audio_mac.py` lanza siempre `CapturaApuntador.app/Contents/MacOS/captura_sistema`.
+**No recompiles** `captura_sistema.swift`: cambiaría el cdhash y perderías el permiso.
+
+Si alguna vez no llegan líneas transcritas:
+1. `cat /tmp/captura_sistema.err` — debe decir `capturando audio del sistema a 16000 Hz`.
+   Si dice otra cosa (p. ej. error -3801), el apuntador se arrancó por SSH: arráncalo con
+   doble clic en el icono «Apuntador ADA» del Escritorio.
+2. `pgrep -lf captura_sistema` — la ruta debe ser la del `.app`, no la del binario suelto.
+
+**Plan B (solo si SCK fallara):** pon `audio.fuente: mic` en `config.yaml` y ejecuta
+`.venv/bin/python -m apuntador.multisalida` (crea la salida múltiple «Apuntador (salida)»
+= AirPods + BlackHole 2ch). Para volver a dejarlo como estaba: en *Configuración de Audio MIDI*
+vuelve a seleccionar **AirPods Max** como salida, y repón `audio.fuente: reunion`.

@@ -21,8 +21,17 @@ class MotorCPU:
         carpeta = ruta_relativa(t["carpeta_modelos"])
         carpeta.mkdir(parents=True, exist_ok=True)
         self.t = t
-        self.wm = WhisperModel(t["modelo"], device="cpu", compute_type="int8", cpu_threads=t["hilos_cpu"],
-                               download_root=str(carpeta))
+        _dev = t.get("dispositivo", "mps")
+        _ct = {"mps": "float16", "cuda": "float16"}.get(_dev, "int8")
+        try:
+            self.wm = WhisperModel(t["modelo"], device=_dev, compute_type=_ct,
+                                   cpu_threads=t["hilos_cpu"],
+                                   download_root=str(carpeta))
+            print(f"[transcripcion] {t["modelo"]} en {_dev} ({_ct})", flush=True)
+        except Exception as e:
+            print(f"[transcripcion] {_dev} no disponible ({type(e).__name__}); uso CPU", flush=True)
+            self.wm = WhisperModel(t["modelo"], device="cpu", compute_type="int8",
+                                   cpu_threads=t["hilos_cpu"], download_root=str(carpeta))
 
     def __call__(self, audio):
         segs, _ = self.wm.transcribe(

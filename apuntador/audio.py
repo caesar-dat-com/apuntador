@@ -28,6 +28,12 @@ def _usuario_actual():
 
 def abrir_captura(dispositivo, como=""):
     """Devuelve un Popen cuyo stdout entrega PCM s16le mono 16 kHz."""
+    if sys.platform == "darwin":
+        from apuntador.audio_mac import abrir_captura_mac
+        try:
+            return abrir_captura_mac(dispositivo)
+        except RuntimeError as e:
+            raise ConfigError(str(e))
     if sys.platform.startswith("linux"):
         pre = []
         if como and _usuario_actual() != como:
@@ -50,8 +56,13 @@ def abrir_captura(dispositivo, como=""):
 
 def dispositivos(cfg):
     a = cfg["audio"]
-    salida = "@DEFAULT_MONITOR@" if a["dispositivo_salida"] == "auto" else a["dispositivo_salida"]
-    mic = "@DEFAULT_SOURCE@" if a["dispositivo_mic"] == "auto" else a["dispositivo_mic"]
+    if sys.platform == "darwin":
+        from apuntador import audio_mac
+        salida = audio_mac.AUTO_SALIDA if a["dispositivo_salida"] == "auto" else a["dispositivo_salida"]
+        mic = audio_mac.AUTO_MIC if a["dispositivo_mic"] == "auto" else a["dispositivo_mic"]
+    else:
+        salida = "@DEFAULT_MONITOR@" if a["dispositivo_salida"] == "auto" else a["dispositivo_salida"]
+        mic = "@DEFAULT_SOURCE@" if a["dispositivo_mic"] == "auto" else a["dispositivo_mic"]
     try:
         return {"reunion": [salida], "mic": [mic], "ambos": [salida, mic]}[a["fuente"]]
     except KeyError:
