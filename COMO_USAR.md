@@ -60,3 +60,77 @@ Luego en "Configuración de Audio MIDI" crea un *Dispositivo de salida múltiple
 ```
 Pinta el recuadro en rojo sólido: compártelo en Meet y confirma que al otro lado
 no se ve nada. Ctrl-C para cerrarlo.
+
+---
+
+## Mañana, en dos pasos (sustentación)
+
+### 1. Arrancar
+Doble clic en el icono **«Apuntador ADA»** del Escritorio. Se abre una ventana de
+Terminal con el recuadro del título y debajo el registro. No la cierres: ahí vive
+el apuntador. Tarda unos 30 s en estar listo (carga el material y el modelo de voz).
+
+Está listo cuando el registro dice:
+
+```
+[guion] 19 diapositivas desde diapos.json
+[web] http://0.0.0.0:8765
+[vigía] vigía listo: pantalla 1470x956 -> 2400x1561, cada 1.5s, OCR rápido
+[audio] escuchando ['@MAC_LOOPBACK@']. Ctrl+C para salir.
+```
+
+### 2. Las dos ventanas
+Aparecen solas, flotando sobre todo, y **no salen al compartir pantalla ni en
+capturas** (`NSWindowSharingNone`): el jurado no las ve.
+
+- **IZQUIERDA** (arriba a la izquierda): lo que se oye en la llamada y, debajo, la
+  respuesta de la IA cuando detecta una pregunta.
+- **DERECHA** (pegada al borde derecho): el **guion de la diapositiva** que ve en
+  pantalla. Cabecera `D07 · Construir curvas…`, debajo `7 de 19` y el guion
+  completo, con scroll.
+
+El pie de la ventana derecha avisa del estado:
+- `7 de 19` a secas → detectada sola y con confianza alta.
+- `≈ detección poco segura (52 %)` en ámbar → la está adivinando; revísala.
+- `✋ fijada a mano · ← → mueve, «auto» vuelve` → mandas tú, el vigía no la toca.
+
+## Control manual (si falla la detección)
+Desde el iPhone con Tailscale: **http://100.74.167.88:8765**, columna derecha.
+
+| Botón | Qué hace |
+|---|---|
+| **←** | una lámina atrás y pasa a modo manual |
+| **→** | una lámina adelante y pasa a modo manual |
+| **auto** | suelta el mando: vuelve a seguir la pantalla |
+
+En modo manual el vigía solo recupera el control si ve una diapositiva con
+confianza muy alta (≥ 0.8), así que no te va a quitar la lámina a media frase.
+
+## Si no detecta la diapositiva
+1. Mira el pie de la ventana derecha: si dice «poco segura», es que el OCR lee mal.
+2. Pon la presentación **a pantalla completa** o al menos al 65 % del ancho: ahí el
+   detector acierta 19/19. Muy pequeña dentro de una videollamada baja a ~9/9 pero
+   con menos margen.
+3. Si aun así baila, usa **← / →** desde el iPhone y olvídate: con la lámina fijada
+   a mano el guion es siempre el correcto.
+4. Si el registro repite `[vigía] se cerró el vigía de pantalla`, es el permiso de
+   **Grabación de pantalla**: Ajustes → Privacidad y seguridad → Grabación de
+   pantalla → activa **VigiaApuntador**. Y no recompiles `vigia_pantalla.swift`:
+   al recompilarlo macOS revoca el permiso.
+
+## Apagar solo la ventana del guion
+Si la ventana derecha estorba:
+
+- Para esta vez: arranca desde Terminal con
+  `~/Projects/apuntador/ada.command --sin-guion`
+- Para siempre: en `config.yaml`, sección `guion:`, pon `overlay: false`.
+
+La ventana izquierda y el panel del iPhone siguen funcionando igual.
+
+## Apagar todo
+Ctrl-C en la ventana de Terminal, o ciérrala. Se lleva por delante las dos
+ventanas flotantes, el vigía y la captura de audio.
+
+## Diagnóstico
+Todo el registro queda en **`/tmp/apuntador.log`** y el de las ventanas en
+**`/tmp/overlay.log`**. Si algo va mal, eso es lo primero que hay que mirar.
