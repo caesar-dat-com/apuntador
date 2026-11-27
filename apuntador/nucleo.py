@@ -12,7 +12,7 @@ import numpy as np
 import proveedores
 from apuntador import audio as audio_mod
 from apuntador import web
-from apuntador.config import ConfigError, cargar, main_seguro
+from apuntador.config import ConfigError, cargar, main_seguro, ruta_relativa
 from apuntador.transcripcion import crear_motor
 
 CUES = re.compile(
@@ -47,6 +47,24 @@ class Sesion:
                                              "seg": round(time.time() - t0, 1)})
 
 
+def cargar_guion(estado, cfg):
+    """Carga el guion por diapositiva. Si falta el material, el panel sigue sin él."""
+    cd = cfg["diapos"]
+    if not cd["activo"]:
+        return
+    ruta = ruta_relativa(cd["archivo"])
+    if not ruta.is_file():
+        print(f"[guion] no encuentro {ruta}; el panel de guion queda vacío")
+        return
+    try:
+        from apuntador.diapos import Guion
+        estado.guion = Guion(ruta)
+    except Exception as e:  # noqa: BLE001
+        print(f"[guion] no puedo leer {ruta}: {e}")
+        return
+    print(f"[guion] {estado.guion.total} diapositivas desde {ruta.name}")
+
+
 def args_cli():
     ap = argparse.ArgumentParser(prog="apuntador", description="Apuntador en vivo con IA (ver README.md).")
     ap.add_argument("--config", help="ruta a config.yaml (por defecto ./config.yaml)")
@@ -75,6 +93,7 @@ def _principal():
     print(f"[ia] {cfg['ia']['proveedor']} / {cfg['ia']['modelo']}")
 
     estado = web.Estado()
+    cargar_guion(estado, cfg)
     sesion = Sesion(estado, prov)
     motor = None if a.sin_audio else crear_motor(ct)
     lock_motor = threading.Lock()
@@ -105,7 +124,7 @@ def _principal():
         if not texto or len(texto) < 4:
             return
         nueva_linea(texto)
-        if not a.manual and cp["automatico"] and CUES.search(texto) and time.time() - ultimo[0] > 4:
+        if not a.manual and cp["automatico"] and CUES.search(texto) and time.time() - ultimo[0] > 2:
             if not pendiente.is_set():
                 desde[0] = time.time()
             pendiente.set()
@@ -116,6 +135,12 @@ def _principal():
 
     srv = web.servidor(estado, lambda m: hilo(preguntar, m), inyectar, cfg["web"]["host"], cfg["web"]["puerto"])
     print(f"[web] http://{cfg['web']['host']}:{cfg['web']['puerto']}")
+
+    vigia_diapos = None
+    if estado.guion is not None and cfg["diapos"]["vigia"]:
+        from apuntador import vigia as vigia_mod
+        vigia_diapos = vigia_mod.arrancar(estado, cfg["diapos"])
+        print("[vigía] mirando la pantalla para seguir las diapositivas")
 
     overlay_proc = None
     if cfg["overlay"]["activo"]:
@@ -131,7 +156,7 @@ def _principal():
             if pendiente.is_set() and (
                     (frases.empty() and not trabajando.is_set()
                      and time.time() - estado.ultima_voz >= cp["espera_s"])
-                    or time.time() - desde[0] >= 4):  # con ruido de fondo nunca hay silencio total
+                    or time.time() - desde[0] >= 2.0):  # con ruido de fondo nunca hay silencio total
                 pendiente.clear()
                 if not estado.pausa:
                     preguntar()
@@ -169,6 +194,8 @@ def _principal():
     except KeyboardInterrupt:
         pass
     finally:
+        if vigia_diapos:
+            vigia_diapos.cerrar()
         if overlay_proc:
             overlay_proc.terminate()
         srv.shutdown()

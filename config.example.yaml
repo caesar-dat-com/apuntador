@@ -66,6 +66,19 @@ web:
   host: 127.0.0.1            # 0.0.0.0 lo abre a tu red local (cuidado)
   puerto: 8765
 
+# ---------------------------------------------------------------- Guion por diapositiva (macOS)
+diapos:
+  activo: true               # cargar material/diapos.json y servir /guion
+  archivo: material/diapos.json
+  binario: vigia_pantalla    # OCR de pantalla (ScreenCaptureKit + Vision)
+  vigia: true                # false = solo manual, no mira la pantalla
+  intervalo_s: 1.5           # cada cuánto lee la pantalla
+  ancho: 1400                # ancho al que se reduce la captura antes del OCR
+  pantalla: 0                # índice del monitor
+  umbral: 0.45               # confianza mínima para hacer caso a una lectura
+  umbral_fuerte: 0.8         # confianza que manda incluso si fijaste la diapo a mano
+  confirmaciones: 2          # lecturas seguidas iguales antes de cambiar de lámina
+
 # ---------------------------------------------------------------- Overlay (ventana flotante, GTK3)
 overlay:
   activo: false              # true = lo lanza el programa; o ejecútalo aparte con ./apuntador.sh --overlay
